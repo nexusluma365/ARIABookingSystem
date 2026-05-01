@@ -29,6 +29,7 @@
   }
 
   html, body {
+    background-color: #020617;
     background:
       radial-gradient(circle at top, #03111f 0%, #020617 42%, #01030a 100%);
     color: var(--text-primary);
@@ -664,12 +665,11 @@
     background: transparent;
   }
 
-  /* Skip heavy offscreen rendering until needed (keeps same visual output). */
+  /* Keep sections fully painted to avoid delayed paint/flash artifacts on Chrome. */
   #benefits,
   #offer,
   #results {
-    content-visibility: auto;
-    contain-intrinsic-size: 1px 980px;
+    content-visibility: visible;
   }
   .section-label {
     display: inline-block;
@@ -1211,6 +1211,18 @@
       0 -22px 60px rgba(14, 165, 233, 0.12);
   }
 
+  /* Force stable compositing for large transformed regions in Chrome. */
+  .hero,
+  #features,
+  #benefits,
+  .video-stage,
+  .offer-wrap {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+    contain: paint;
+  }
+
   @media (max-width: 980px) {
     .parallax-enabled #features {
       transform:
@@ -1259,6 +1271,18 @@
     #benefits .card:hover {
       transform: rotate3d(0.35, 0.7, 0, 14deg);
     }
+  }
+
+  /* Scroll-phase GPU relief (visual style remains, but lighter during active scroll). */
+  body.is-scrolling .benefit-card,
+  body.is-scrolling .offer-item {
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+
+  body.is-scrolling .video-stage::before,
+  body.is-scrolling .btn::before {
+    animation-play-state: paused;
   }
 
 </style>
@@ -1586,6 +1610,7 @@
     let resizeFrame = 0;
     let pendingParallaxRead = false;
     let released = false;
+    let scrollingTimer = 0;
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
     const smoothstep = (value) => value * value * (3 - 2 * value);
     const viewportHeight = () => window.visualViewport?.height || window.innerHeight || document.documentElement.clientHeight;
@@ -1694,6 +1719,11 @@
     }
 
     function requestParallaxUpdate() {
+      document.body.classList.add('is-scrolling');
+      clearTimeout(scrollingTimer);
+      scrollingTimer = setTimeout(() => {
+        document.body.classList.remove('is-scrolling');
+      }, 130);
       pendingParallaxRead = true;
       if (parallaxFrame) return;
       lastFrameTime = performance.now();
@@ -1739,6 +1769,8 @@
     }, 1400);
 
     window.addEventListener('pagehide', () => {
+      clearTimeout(scrollingTimer);
+      document.body.classList.remove('is-scrolling');
       if (parallaxFrame) {
         cancelAnimationFrame(parallaxFrame);
         parallaxFrame = 0;
