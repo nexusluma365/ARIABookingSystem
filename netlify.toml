@@ -1,0 +1,23 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/"
+  to = "/lead-capture-funnel.html"
+  status = 302
+
+[[redirects]]
+  from = "/api/lead-sync"
+  to = "/.netlify/functions/lead-sync"
+  status = 200
+
+[[redirects]]
+  from = "/api/vapi-webhook"
+  to = "/.netlify/functions/vapi-webhook"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 404
